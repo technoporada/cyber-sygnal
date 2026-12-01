@@ -31,6 +31,26 @@ SOURCES = (
         "url": "https://sekurak.pl/feed/",
         "host": "sekurak.pl",
     },
+    {
+        "name": "The Hacker News",
+        "url": "https://feeds.feedburner.com/TheHackersNews",
+        "host": "feeds.feedburner.com",
+    },
+    {
+        "name": "BleepingComputer",
+        "url": "https://www.bleepingcomputer.com/feed/",
+        "host": "www.bleepingcomputer.com",
+    },
+    {
+        "name": "Krebs on Security",
+        "url": "https://krebsonsecurity.com/feed/",
+        "host": "krebsonsecurity.com",
+    },
+    {
+        "name": "Schneier on Security",
+        "url": "https://www.schneier.com/feed/atom/",
+        "host": "www.schneier.com",
+    },
 )
 
 DATA_DIR = Path(__file__).parent / "data"

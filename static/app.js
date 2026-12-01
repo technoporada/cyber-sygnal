@@ -2,6 +2,7 @@
 
 const elements = {
   refresh: document.querySelector("#refresh"),
+  stopSpeech: document.querySelector("#stop-speech"),
   query: document.querySelector("#query"),
   category: document.querySelector("#category"),
   status: document.querySelector("#status"),
@@ -39,19 +40,26 @@ function renderErrors(errors) {
   }
 }
 
+function stopSpeaking() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
 function speak(item) {
   if (!("speechSynthesis" in window)) {
     elements.status.textContent = "Ta przeglądarka nie obsługuje czytania na głos.";
     return;
   }
   window.speechSynthesis.cancel();
-  const text = [item.title, item.summary].filter(Boolean).join(". ");
+  const text = [item.title, item.summary, item.source].filter(Boolean).join(". ");
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "pl-PL";
-  const polishVoice = window.speechSynthesis
-    .getVoices()
-    .find((voice) => voice.lang.toLowerCase().startsWith("pl"));
-  if (polishVoice) utterance.voice = polishVoice;
+  utterance.lang = (item.source && /Hacker News|BleepingComputer|Krebs|Schneier/i.test(item.source)) ? "en-US" : "pl-PL";
+  const voices = window.speechSynthesis.getVoices();
+  const preferred = voices.find((voice) => voice.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().split("-")[0]));
+  if (preferred) utterance.voice = preferred;
+  utterance.onend = () => { /* no-op */ };
+  utterance.onerror = () => { /* no-op */ };
   window.speechSynthesis.speak(utterance);
 }
 
@@ -137,6 +145,7 @@ async function refresh() {
 }
 
 elements.refresh.addEventListener("click", refresh);
+if (elements.stopSpeech) elements.stopSpeech.addEventListener("click", stopSpeaking);
 elements.query.addEventListener("input", renderItems);
 elements.category.addEventListener("change", renderItems);
 refresh().catch((error) => {
