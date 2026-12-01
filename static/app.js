@@ -156,7 +156,8 @@ async function refresh() {
 }
 
 if (elements.mute) {
-  elements.mute.value = localStorage.getItem("cyber-sygnal-mute") || "";
+  const storedMute = localStorage.getItem("cyber-sygnal-mute");
+  elements.mute.value = (storedMute !== null) ? storedMute : "szkolenie,webinar,kurs,akademia";
   elements.mute.addEventListener("input", () => {
     localStorage.setItem("cyber-sygnal-mute", elements.mute.value);
     renderItems();
