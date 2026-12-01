@@ -5,6 +5,7 @@ const elements = {
   stopSpeech: document.querySelector("#stop-speech"),
   query: document.querySelector("#query"),
   category: document.querySelector("#category"),
+  mute: document.querySelector("#mute"),
   status: document.querySelector("#status"),
   count: document.querySelector("#count"),
   errors: document.querySelector("#errors"),
@@ -63,14 +64,24 @@ function speak(item) {
   window.speechSynthesis.speak(utterance);
 }
 
+function muteKeywords() {
+  return (elements.mute?.value || "")
+    .split(",")
+    .map((s) => s.trim().toLocaleLowerCase("pl"))
+    .filter(Boolean);
+}
+
 function renderItems() {
   const query = elements.query.value.trim().toLocaleLowerCase("pl");
   const category = elements.category.value;
+  const muted = muteKeywords();
   const filtered = allItems.filter((item) => {
     const text = `${item.title} ${item.summary} ${item.source}`
       .toLocaleLowerCase("pl");
-    return (!query || text.includes(query))
-      && (!category || item.category === category);
+    if (query && !text.includes(query)) return false;
+    if (category && item.category !== category) return false;
+    if (muted.some((k) => text.includes(k))) return false;
+    return true;
   });
 
   elements.count.textContent = `${filtered.length} z ${allItems.length} wpisów`;
@@ -144,6 +155,13 @@ async function refresh() {
   }
 }
 
+if (elements.mute) {
+  elements.mute.value = localStorage.getItem("cyber-sygnal-mute") || "";
+  elements.mute.addEventListener("input", () => {
+    localStorage.setItem("cyber-sygnal-mute", elements.mute.value);
+    renderItems();
+  });
+}
 elements.refresh.addEventListener("click", refresh);
 if (elements.stopSpeech) elements.stopSpeech.addEventListener("click", stopSpeaking);
 elements.query.addEventListener("input", renderItems);
