@@ -2,6 +2,7 @@
 
 const elements = {
   refresh: document.querySelector("#refresh"),
+  exportJson: document.querySelector("#export-json"),
   stopSpeech: document.querySelector("#stop-speech"),
   query: document.querySelector("#query"),
   category: document.querySelector("#category"),
@@ -112,6 +113,12 @@ function renderItems() {
     title.append(link);
     card.append(meta, title);
 
+    if (Array.isArray(item.cves) && item.cves.length) {
+      const cves = makeElement("div", "card-meta");
+      item.cves.slice(0, 8).forEach((cve) => cves.append(makeElement("span", "category", cve)));
+      card.append(cves);
+    }
+
     if (item.summary) card.append(makeElement("p", "summary", item.summary));
 
     const actions = makeElement("div", "card-actions");
@@ -164,6 +171,7 @@ if (elements.mute) {
   });
 }
 elements.refresh.addEventListener("click", refresh);
+if (elements.exportJson) elements.exportJson.addEventListener("click", () => { window.location.href = "/api/export"; });
 if (elements.stopSpeech) elements.stopSpeech.addEventListener("click", stopSpeaking);
 elements.query.addEventListener("input", renderItems);
 elements.category.addEventListener("change", renderItems);

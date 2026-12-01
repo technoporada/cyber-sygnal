@@ -51,6 +51,16 @@ SOURCES = (
         "url": "https://www.schneier.com/feed/atom/",
         "host": "www.schneier.com",
     },
+    {
+        "name": "CISA Advisories",
+        "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+        "host": "www.cisa.gov",
+    },
+    {
+        "name": "CERT.PL",
+        "url": "https://cert.pl/atom.xml",
+        "host": "cert.pl",
+    },
 )
 
 DATA_DIR = Path(__file__).parent / "data"
@@ -170,6 +180,21 @@ def _save_stored_items(items: list[dict[str, str]]) -> None:
     )
 
 
+CVE_RE = re.compile(r"\bCVE-\d{4}-\d{4,7}\b", re.IGNORECASE)
+
+
+def extract_cves(*parts: str) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for part in parts:
+        for m in CVE_RE.findall(part or ""):
+            cve = m.upper()
+            if cve not in seen:
+                seen.add(cve)
+                out.append(cve)
+    return out
+
+
 def parse_feed(data: bytes, source: str) -> list[dict[str, str]]:
     upper_data = data.upper()
     if b"<!DOCTYPE" in upper_data or b"<!ENTITY" in upper_data:
@@ -199,6 +224,7 @@ def parse_feed(data: bytes, source: str) -> list[dict[str, str]]:
         if not title or identifier in seen:
             continue
         seen.add(identifier)
+        text_all = f"{title} {summary}"
         items.append(
             {
                 "title": title,
@@ -207,6 +233,7 @@ def parse_feed(data: bytes, source: str) -> list[dict[str, str]]:
                 "published": published,
                 "source": source,
                 "category": classify(title, summary),
+                "cves": extract_cves(text_all),
             }
         )
     return items
@@ -346,6 +373,17 @@ class RequestHandler(BaseHTTPRequestHandler):
             snapshot = STORE.snapshot()
             leaks = [item for item in snapshot["items"] if item.get("category") == "Wycieki"]
             self._send_json(200, {"items": leaks, "updated_at": snapshot["updated_at"]})
+        elif path == "/api/export":
+            snapshot = STORE.snapshot()
+            body = json.dumps(snapshot, ensure_ascii=False, indent=2).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Disposition", "attachment; filename=cyber-sygnal-export.json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.end_headers()
+            self.wfile.write(body)
         else:
             self._send_json(404, {"error": "Nie znaleziono strony."})
 
