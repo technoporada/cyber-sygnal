@@ -15,6 +15,7 @@ const elements = {
 
 let allItems = [];
 let updatedAt = null;
+let currentSpeechBtn = null;
 
 function makeElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -46,22 +47,30 @@ function stopSpeaking() {
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
+  if (currentSpeechBtn) { currentSpeechBtn.textContent = "Czytaj"; currentSpeechBtn = null; }
 }
 
-function speak(item) {
+function speak(item, btn) {
   if (!("speechSynthesis" in window)) {
     elements.status.textContent = "Ta przeglądarka nie obsługuje czytania na głos.";
     return;
   }
+  if (currentSpeechBtn === btn && window.speechSynthesis.speaking) {
+    stopSpeaking();
+    return;
+  }
   window.speechSynthesis.cancel();
+  if (currentSpeechBtn) { currentSpeechBtn.textContent = "Czytaj"; }
   const text = [item.title, item.summary, item.source].filter(Boolean).join(". ");
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = (item.source && /Hacker News|BleepingComputer|Krebs|Schneier/i.test(item.source)) ? "en-US" : "pl-PL";
   const voices = window.speechSynthesis.getVoices();
   const preferred = voices.find((voice) => voice.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().split("-")[0]));
   if (preferred) utterance.voice = preferred;
-  utterance.onend = () => { /* no-op */ };
-  utterance.onerror = () => { /* no-op */ };
+  utterance.onend = () => { if (currentSpeechBtn === btn) { btn.textContent = "Czytaj"; currentSpeechBtn = null; } };
+  utterance.onerror = () => { if (currentSpeechBtn === btn) { btn.textContent = "Czytaj"; currentSpeechBtn = null; } };
+  currentSpeechBtn = btn;
+  btn.textContent = "Zatrzymaj";
   window.speechSynthesis.speak(utterance);
 }
 
@@ -124,7 +133,7 @@ function renderItems() {
     const actions = makeElement("div", "card-actions");
     const readButton = makeElement("button", "button button-quiet", "Czytaj");
     readButton.type = "button";
-    readButton.addEventListener("click", () => speak(item));
+    readButton.addEventListener("click", () => speak(item, readButton));
     actions.append(readButton);
     card.append(actions);
     elements.items.append(card);

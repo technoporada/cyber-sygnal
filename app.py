@@ -61,6 +61,26 @@ SOURCES = (
         "url": "https://cert.pl/atom.xml",
         "host": "cert.pl",
     },
+    {
+        "name": "SecurityWeek",
+        "url": "https://www.securityweek.com/feed/",
+        "host": "www.securityweek.com",
+    },
+    {
+        "name": "Dark Reading",
+        "url": "https://www.darkreading.com/rss.xml",
+        "host": "www.darkreading.com",
+    },
+    {
+        "name": "The Record",
+        "url": "https://therecord.media/feed",
+        "host": "therecord.media",
+    },
+    {
+        "name": "SANS ISC",
+        "url": "https://isc.sans.edu/rssfeed_full.xml",
+        "host": "isc.sans.edu",
+    },
 )
 
 DATA_DIR = Path(__file__).parent / "data"
