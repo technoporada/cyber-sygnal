@@ -43,17 +43,73 @@
           <span class="sr-only">Wycisz słowa kluczowe</span>
           <input id="mute" type="search" placeholder="Wycisz słowa: szkolenie, webinar…">
         </label>
+        <label class="category-select">
+          <span class="sr-only">Głos polski</span>
+          <select id="voice-pl"><option value="">Głos PL: auto (wg języka wpisu)</option></select>
+        </label>
+        <label class="category-select">
+          <span class="sr-only">Głos angielski</span>
+          <select id="voice-en"><option value="">Głos EN: auto (wg języka wpisu)</option></select>
+        </label>
       </section>
 
-      <section class="status-row" aria-live="polite">
-        <p id="status">Ładuję wpisy…</p>
-        <p id="count"></p>
+      <nav class="tabs" aria-label="Widoki">
+        <button type="button" class="tab is-active" data-tab="feed">Wpisy</button>
+        <button type="button" class="tab" data-tab="translate">Tłumacz</button>
+      </nav>
+
+      <section id="tab-feed" class="tab-panel is-active">
+        <section class="status-row" aria-live="polite">
+          <p id="status">Ładuję wpisy…</p>
+          <p id="count"></p>
+        </section>
+        <section id="errors" class="errors" aria-live="polite"></section>
+        <section id="items" class="items" aria-label="Wpisy z kanałów RSS"></section>
       </section>
-      <section id="errors" class="errors" aria-live="polite"></section>
-      <section id="items" class="items" aria-label="Wpisy z kanałów RSS"></section>
+
+      <section id="tab-translate" class="tab-panel" hidden>
+        <div class="translate-box">
+          <div class="controls" style="margin-bottom:12px">
+            <label class="category-select">
+              <span class="sr-only">Z języka</span>
+              <select id="tr-from">
+                <option value="auto">Wykryj język</option>
+                <option value="en">Angielski</option>
+                <option value="pl">Polski</option>
+                <option value="de">Niemiecki</option>
+                <option value="fr">Francuski</option>
+                <option value="es">Hiszpański</option>
+                <option value="uk">Ukraiński</option>
+              </select>
+            </label>
+            <label class="category-select">
+              <span class="sr-only">Na język</span>
+              <select id="tr-to">
+                <option value="pl">Polski</option>
+                <option value="en">Angielski</option>
+                <option value="de">Niemiecki</option>
+                <option value="fr">Francuski</option>
+                <option value="es">Hiszpański</option>
+                <option value="uk">Ukraiński</option>
+              </select>
+            </label>
+            <button id="tr-run" class="button button-primary" type="button">Przetłumacz</button>
+          </div>
+          <label class="search" style="display:block;margin-bottom:12px">
+            <span class="sr-only">Tekst do tłumaczenia</span>
+            <textarea id="tr-input" rows="6" placeholder="Wklej tekst do tłumaczenia…"></textarea>
+          </label>
+          <div class="translate-out" aria-live="polite">
+            <p class="eyebrow">WYNIK</p>
+            <p id="tr-output" class="summary">Tutaj pojawi się tłumaczenie.</p>
+            <p id="tr-status" class="date"></p>
+          </div>
+        </div>
+      </section>
+
       <footer>
         <span>Dane pobierane z publicznych kanałów RSS.</span>
-        <span>Głos zależy od przeglądarki i zainstalowanych głosów.</span>
+        <span>Głos zależy od przeglądarki i zainstalowanych głosów. Tłumaczenie używa publicznego API MyMemory.</span>
       </footer>
     </main>
   </body>

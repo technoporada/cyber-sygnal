@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 import threading
 from urllib.error import URLError
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote_plus, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import xml.etree.ElementTree as ET
 
@@ -338,6 +338,30 @@ class FeedStore:
             return self.snapshot()
 
 
+def translate_text(text: str, source: str, target: str) -> str:
+    text = (text or "").strip()[:500]
+    source = (source or "en").strip().lower()
+    target = (target or "pl").strip().lower()
+    if source == "auto":
+        source = "en"
+    pair = f"{quote_plus(source)}|{quote_plus(target)}"
+    url = f"https://api.mymemory.translated.net/get?q={quote_plus(text)}&langpair={pair}"
+    request = Request(url, headers={"User-Agent": "CyberSygnal/1.0 (+local)"})
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=REQUEST_TIMEOUT) as response:
+            raw = response.read(MAX_FEED_BYTES)
+    except (URLError, TimeoutError, OSError, ValueError) as exc:
+        raise RuntimeError(f"Nie udało się pobrać tłumaczenia: {exc}") from exc
+    try:
+        data = json.loads(raw.decode("utf-8", errors="replace"))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("Nieprawidłowa odpowiedź tłumacza.") from exc
+    translated = ((data.get("responseData") or {}).get("translatedText") or "").strip()
+    if not translated:
+        raise RuntimeError("Brak tłumaczenia w odpowiedzi.")
+    return translated
+
+
 STORE = FeedStore()
 WEB_ROOT = Path(__file__).parent / "static"
 
@@ -408,10 +432,32 @@ class RequestHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Nie znaleziono strony."})
 
     def do_POST(self) -> None:
-        if urlsplit(self.path).path != "/api/refresh":
-            self._send_json(404, {"error": "Nie znaleziono strony."})
+        path = urlsplit(self.path).path
+        if path == "/api/refresh":
+            self._send_json(200, STORE.refresh())
             return
-        self._send_json(200, STORE.refresh())
+        if path == "/api/translate":
+            length = min(int(self.headers.get("Content-Length", "0") or "0"), 64 * 1024)
+            raw = self.rfile.read(length) if length > 0 else b"{}"
+            try:
+                payload = json.loads(raw.decode("utf-8", errors="replace"))
+            except json.JSONDecodeError:
+                self._send_json(400, {"error": "Nieprawidłowy JSON."})
+                return
+            text = str(payload.get("text") or "").strip()
+            source = str(payload.get("from") or "en").strip().lower()
+            target = str(payload.get("to") or "pl").strip().lower()
+            if not text:
+                self._send_json(400, {"error": "Brak tekstu do tłumaczenia."})
+                return
+            try:
+                translated = translate_text(text, source, target)
+            except Exception as exc:
+                self._send_json(502, {"error": str(exc)})
+                return
+            self._send_json(200, {"translatedText": translated, "from": source, "to": target})
+            return
+        self._send_json(404, {"error": "Nie znaleziono strony."})
 
     def log_message(self, format: str, *args: object) -> None:
         print(f"[web] {self.address_string()} - {format % args}")
