@@ -2,16 +2,13 @@
 
 [![CI](https://github.com/technoporada/cyber-sygnal/actions/workflows/ci.yml/badge.svg)](https://github.com/technoporada/cyber-sygnal/actions/workflows/ci.yml)
 
-Lekki, lokalny przegląd wiadomości o cyberbezpieczeństwie. Pobiera publiczne
-kanały RSS, filtruje wpisy po słowach i pozwala przeczytać je głosem dostępnym
-w przeglądarce. Wszystko działa lokalnie na Twoim komputerze — nie ma kont,
-kluczy API ani telemetrii.
+Lekki, lokalny przegląd wiadomości o cyberbezpieczeństwie. Pobiera publiczne kanały RSS, filtruje wpisy, pozwala czytać je głosem w przeglądarce i tłumaczyć pojedyncze wpisy lub własny tekst.
 
----
+Serwer działa lokalnie na `127.0.0.1` - bez kont, kluczy API i telemetrii.
 
-## 🚀 Uruchomienie
+## Uruchomienie
 
-Wymaga Pythona 3.10+; nie wymaga instalowania żadnych paczek z PyPI ani konta:
+Wymagany Python 3.10+. Bez zewnętrznych zależności z PyPI.
 
 ```bash
 git clone https://github.com/technoporada/cyber-sygnal.git
@@ -19,58 +16,38 @@ cd cyber-sygnal
 python3 app.py
 ```
 
-Otwórz <http://127.0.0.1:8777> w przeglądarce. Serwer nasłuchuje wyłącznie na
-`127.0.0.1` (tylko Twój komputer). Zatrzymasz go przez `Ctrl+C`.
+Otwórz <http://127.0.0.1:8777>. Zatrzymanie: `Ctrl+C`.
 
-Po otwarciu strony wpisy z kanałów RSS pobierają się automatycznie w tle — nie
-musisz klikać „Odśwież RSS”, choć przycisk ten działa i wymusza ponowne
-pobranie najnowszych wpisów.
-
----
-
-## 📰 Co działa
+## Co działa
 
 | Funkcja | Opis |
 |---------|------|
-| Kanały RSS | Niebezpiecznik i Sekurak (pobierane automatycznie przy starcie) |
-| Kategoryzacja | Phishing, Wycieki, Podatności, Ataki, Inne (na podstawie słów kluczowych) |
-| Wyszukiwanie | Filtruj wpisy po tytule, opisie i źródle |
-| Czytanie na głos | Przeglądarka czyta tytuł i opis (TTS lokalnie, bez wysyłania tekstu z zewnątrz) |
-| Linki do oryginałów | Kliknij tytuł, aby otworzyć artykuł w nowej karcie |
-| Błędy źródeł | Komunikaty na stronie, gdy kanał RSS jest niedostępny |
+| Kanały RSS | m.in. Niebezpiecznik, Sekurak, CERT.PL, CISA Advisories, The Hacker News, BleepingComputer, Krebs, Schneier, SecurityWeek, Dark Reading, The Record, SANS ISC |
+| Kategoryzacja | Phishing, Wycieki, Podatności, Ataki, Inne (słowa kluczowe) |
+| Wyszukiwanie i filtry | Filtr po tytule/opisie/źródle, kategoria, wyciszanie słów kluczowych |
+| Czytanie na głos | TTS w przeglądarce (SpeechSynthesis), wybór głosu PL/EN, dobór wg języka wpisu |
+| Tłumaczenie | Przycisk „Przetłumacz” przy wpisie oraz zakładka „Tłumacz”; tłumaczenie idzie przez lokalny endpoint `/api/translate` do publicznego API MyMemory |
+| Eksport | `/api/export` - pobranie JSON ze snapshotem |
+| Lokalne dane | Wpisy scalane i zapisywane lokalnie w `data/items.json`, endpoint `/api/leaks` |
 
-Aplikacja nie pobiera całych artykułów ani załączników — tylko nagłówki, streszczenia i linki do oryginałów.
+## Endpointy
 
----
+- `GET /` - interfejs
+- `GET /api/items` - snapshot wpisów
+- `POST /api/refresh` - wymusza odświeżenie RSS
+- `POST /api/translate` - tłumaczenie tekstu (`{text, from, to}`)
+- `GET /api/export` - eksport JSON
+- `GET /api/leaks` - wpisy z kategorii Wycieki
 
-## 🔐 Bezpieczeństwo
+## Prywatność i ograniczenia
 
-- Aplikacja nasłuchuje wyłącznie na `127.0.0.1` — nie jest dostępna z sieci zewnętrznej.
-- Nie ma kluczy API, kont użytkowników, telemetrii ani lokalnej bazy danych.
-- Kanały RSS są pobierane przez HTTPS z zaufanych domen (`feeds.feedburner.com`, `sekurak.pl`).
-- Serwer odrzuca każde przekierowanie poza dozwolony host źródła.
-- Głos (TTS) działa lokalnie w przeglądarce — tekst nie jest wysyłany do żadnej zewnętrznej usługi.
+- Serwer nasłuchuje tylko na `127.0.0.1`.
+- Nie ma kont, kluczy API, telemetrii ani zewnętrznej bazy danych.
+- RSS pobierane są po starcie/odświeżeniu; serwer odrzuca przekierowania poza dozwolony host źródła.
+- TTS działa lokalnie w przeglądarce.
+- **Tłumaczenie nie jest offline**: tekst wysyłany do tłumaczenia przechodzi przez lokalny backend do publicznego API MyMemory. Jeśli tego nie chcesz, nie używaj funkcji tłumaczenia.
+- Kategoryzacja jest heurystyczna (słowa kluczowe) i może się mylić.
 
----
+## Wersje
 
-## 📦 Wersje / Release
-
-| Wersja | Data | Co nowego |
-|--------|------|-----------|
-| `v0.4.0` | 2026-11-12 | Lokalne zapisywanie wpisów do `data/items.json` — wycieki i inne wpisy nie giną po odświeżeniu, endpoint `/api/leaks` zwraca tylko wycieki |
-| `v0.3.0` | 2026-11-12 | 17 testów jednostkowych (testy kategorii, deduplikacji, sortowania po dacie, zapis/odczyt z pliku) |
-| `v0.2.0` | 2026-11-12 | Auto-pobieranie RSS przy starcie serwera, naprawiony sparse checkout (przywrócono `static/` i `tests/`), serwer nasłuchuje tylko na `127.0.0.1` |
-| `v0.1.0` | 2026-11-11 | Pierwsza wersja: RSS z Niebezpiecznika i Sekurak, kategoryzacja, TTS, prosty serwer HTTP |
-
-Wszystkie release są otagowane na GitHubie:  
-https://github.com/technoporada/cyber-sygnal/releases
-
----
-
-## 🔒 Prywatność i ograniczenia
-
-Aplikacja pobiera RSS wyłącznie po starcie serwera lub po kliknięciu „Odśwież RSS”. Nie ma kluczy API, konta, telemetrii ani lokalnej bazy danych. Kanały RSS są źródłem nagłówków, nie pełną bazą podatności ani gwarancją wykrycia zagrożeń. Kategoryzacja opiera się na prostych słowach kluczowych, więc może się mylić.
-
-Głos zależy od przeglądarki i zainstalowanych w systemie głosów TTS. Aplikacja nie wysyła tekstu do zewnętrznej usługi.
-
-Lokalne pliki danych, środowiska Pythona i bazy są ignorowane przez Git.
+Historyczne tagi/release są na GitHubie: <https://github.com/technoporada/cyber-sygnal/releases>
