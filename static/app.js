@@ -101,11 +101,19 @@ function pickVoice(lang) {
     || null;
 }
 
+const TTS_HUB_URL = localStorage.getItem("cyber-sygnal-tts-hub") || "http://127.0.0.1:8000";
+let hubAudio = null;
+
 function stopSpeaking() {
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
-  if (currentSpeechBtn) { currentSpeechBtn.textContent = "Czytaj"; currentSpeechBtn = null; }
+  if (hubAudio) {
+    hubAudio.pause();
+    hubAudio.currentTime = 0;
+    hubAudio = null;
+  }
+  if (currentSpeechBtn) { currentSpeechBtn.textContent = currentSpeechBtn.dataset.label || "Czytaj"; currentSpeechBtn = null; }
 }
 
 function speak(item, btn) {
@@ -118,7 +126,7 @@ function speak(item, btn) {
     return;
   }
   window.speechSynthesis.cancel();
-  if (currentSpeechBtn) { currentSpeechBtn.textContent = "Czytaj"; }
+  if (currentSpeechBtn) { currentSpeechBtn.textContent = currentSpeechBtn.dataset.label || "Czytaj"; }
   const text = [item.title, item.summary, item.source].filter(Boolean).join(". ");
   const utterance = new SpeechSynthesisUtterance(text);
   const isEnglish = item.source && /Hacker News|BleepingComputer|Krebs|Schneier|The Hacker News|Dark Reading/i.test(item.source);
@@ -130,11 +138,45 @@ function speak(item, btn) {
     if (voice.lang) utterance.lang = voice.lang;
   }
   utterance.rate = 1;
-  utterance.onend = () => { if (currentSpeechBtn === btn) { btn.textContent = "Czytaj"; currentSpeechBtn = null; } };
-  utterance.onerror = () => { if (currentSpeechBtn === btn) { btn.textContent = "Czytaj"; currentSpeechBtn = null; } };
+  utterance.onend = () => { if (currentSpeechBtn === btn) { btn.textContent = btn.dataset.label || "Czytaj"; currentSpeechBtn = null; } };
+  utterance.onerror = () => { if (currentSpeechBtn === btn) { btn.textContent = btn.dataset.label || "Czytaj"; currentSpeechBtn = null; } };
   currentSpeechBtn = btn;
+  btn.dataset.label = "Czytaj";
   btn.textContent = "Zatrzymaj";
   window.speechSynthesis.speak(utterance);
+}
+
+async function speakViaHub(item, btn) {
+  // Integracja z lokalnym RSS--do-cybertts (http://127.0.0.1:8000)
+  if (currentSpeechBtn === btn && hubAudio && !hubAudio.paused) {
+    stopSpeaking();
+    return;
+  }
+  stopSpeaking();
+  const text = `${item.title}. Źródło: ${item.source}. ${stripText(item.summary)}`.slice(0, 1000);
+  btn.dataset.label = "Czytaj (hub)";
+  btn.textContent = "Generuję...";
+  currentSpeechBtn = btn;
+  try {
+    const response = await fetch(`${TTS_HUB_URL}/api/v1/generate-speech`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    const payload = await response.json();
+    if (!response.ok || !payload.audio_url) {
+      throw new Error(payload.detail || "Brak audio_url z TTS hub.");
+    }
+    const audio = new Audio(`${TTS_HUB_URL}${payload.audio_url}`);
+    hubAudio = audio;
+    audio.onplay = () => { btn.textContent = "Zatrzymaj (hub)"; };
+    audio.onended = () => stopSpeaking();
+    audio.onerror = () => { elements.status.textContent = "Błąd odtwarzania audio z TTS hub."; stopSpeaking(); };
+    await audio.play();
+  } catch (error) {
+    elements.status.textContent = `TTS hub niedostępny (${TTS_HUB_URL}): ${error.message}`;
+    stopSpeaking();
+  }
 }
 
 function muteKeywords() {
@@ -196,7 +238,14 @@ function renderItems() {
     const actions = makeElement("div", "card-actions");
     const readButton = makeElement("button", "button button-quiet", "Czytaj");
     readButton.type = "button";
+    readButton.dataset.label = "Czytaj";
     readButton.addEventListener("click", () => speak(item, readButton));
+
+    const hubButton = makeElement("button", "button button-quiet", "Czytaj (hub)");
+    hubButton.type = "button";
+    hubButton.dataset.label = "Czytaj (hub)";
+    hubButton.title = "Czytaj przez lokalny RSS--do-cybertts (Edge TTS)";
+    hubButton.addEventListener("click", () => speakViaHub(item, hubButton));
     const trButton = makeElement("button", "button button-quiet", "Przetłumacz");
     trButton.type = "button";
     const trBox = makeElement("div", "item-translation");
@@ -224,7 +273,7 @@ function renderItems() {
         trButton.disabled = false;
       }
     });
-    actions.append(readButton, trButton);
+    actions.append(readButton, hubButton, trButton);
     card.append(actions, trBox);
     elements.items.append(card);
   }

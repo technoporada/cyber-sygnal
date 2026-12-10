@@ -26,6 +26,7 @@ Otwórz <http://127.0.0.1:8777>. Zatrzymanie: `Ctrl+C`.
 | Kategoryzacja | Phishing, Wycieki, Podatności, Ataki, Inne (słowa kluczowe) |
 | Wyszukiwanie i filtry | Filtr po tytule/opisie/źródle, kategoria, wyciszanie słów kluczowych |
 | Czytanie na głos | TTS w przeglądarce (SpeechSynthesis), wybór głosu PL/EN, dobór wg języka wpisu |
+| TTS przez hub (opcjonalnie) | Przycisk „Czytaj (hub)” wysyła wpis do lokalnego `RSS--do-cybertts` (`127.0.0.1:8000`) i odtwarza audio Edge TTS |
 | Tłumaczenie | Przycisk „Przetłumacz” przy wpisie oraz zakładka „Tłumacz”; tłumaczenie idzie przez lokalny endpoint `/api/translate` do publicznego API MyMemory |
 | Eksport | `/api/export` - pobranie JSON ze snapshotem |
 | Lokalne dane | Wpisy scalane i zapisywane lokalnie w `data/items.json`, endpoint `/api/leaks` |
