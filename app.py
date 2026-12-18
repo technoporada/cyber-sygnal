@@ -18,7 +18,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 import xml.etree.ElementTree as ET
 
 
-MAX_FEED_BYTES = 2 * 1024 * 1024
+MAX_FEED_BYTES = 8 * 1024 * 1024
 MAX_STORED_ITEMS = 2000
 REQUEST_TIMEOUT = 10
 DEFAULT_SOURCES = (
@@ -315,7 +315,8 @@ def fetch_source(source: dict[str, str]) -> list[dict[str, str]]:
             raise URLError("Adres źródła RSS różni się od dozwolonego adresu.")
         data = response.read(MAX_FEED_BYTES + 1)
     if len(data) > MAX_FEED_BYTES:
-        raise ValueError("Feed jest większy niż dozwolone 2 MB.")
+        limit_mb = MAX_FEED_BYTES // (1024 * 1024)
+        raise ValueError(f"Feed jest większy niż dozwolone {limit_mb} MB.")
     return parse_feed(data, source["name"])
 
 

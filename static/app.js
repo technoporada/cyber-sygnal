@@ -5,6 +5,7 @@ const elements = {
   exportJson: document.querySelector("#export-json"),
   query: document.querySelector("#query"),
   category: document.querySelector("#category"),
+  viewMode: document.querySelector("#view-mode"),
   mute: document.querySelector("#mute"),
   voicePl: document.querySelector("#voice-pl"),
   voiceEn: document.querySelector("#voice-en"),
@@ -135,15 +136,25 @@ function muteKeywords() {
     .filter(Boolean);
 }
 
+function isRecent(item, days) {
+  if (!item.published) return true;
+  const t = Date.parse(item.published);
+  if (Number.isNaN(t)) return true;
+  return (Date.now() - t) <= days * 24 * 60 * 60 * 1000;
+}
+
 function renderItems() {
   const query = elements.query.value.trim().toLocaleLowerCase("pl");
   const category = elements.category.value;
+  const viewMode = elements.viewMode?.value || "current";
   const muted = muteKeywords();
   const filtered = allItems.filter((item) => {
     const text = `${item.title} ${item.summary} ${item.source}`
       .toLocaleLowerCase("pl");
     if (query && !text.includes(query)) return false;
     if (category && item.category !== category) return false;
+    if (viewMode === "current" && !isRecent(item, 14)) return false;
+    if (viewMode === "archive" && isRecent(item, 14)) return false;
     if (muted.some((k) => text.includes(k))) return false;
     return true;
   });
@@ -298,6 +309,7 @@ elements.refresh.addEventListener("click", refresh);
 if (elements.exportJson) elements.exportJson.addEventListener("click", () => { window.location.href = "/api/export"; });
 elements.query.addEventListener("input", renderItems);
 elements.category.addEventListener("change", renderItems);
+if (elements.viewMode) elements.viewMode.addEventListener("change", renderItems);
 refresh().catch((error) => {
   elements.status.textContent = error.message || "Nie udało się załadować strony.";
 });
