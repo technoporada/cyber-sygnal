@@ -19,17 +19,13 @@ import xml.etree.ElementTree as ET
 
 
 MAX_FEED_BYTES = 2 * 1024 * 1024
+MAX_STORED_ITEMS = 2000
 REQUEST_TIMEOUT = 10
-SOURCES = (
+DEFAULT_SOURCES = (
     {
         "name": "Niebezpiecznik",
         "url": "https://feeds.feedburner.com/niebezpiecznik/",
         "host": "feeds.feedburner.com",
-    },
-    {
-        "name": "Sekurak",
-        "url": "https://sekurak.pl/feed/",
-        "host": "sekurak.pl",
     },
     {
         "name": "The Hacker News",
@@ -85,6 +81,34 @@ SOURCES = (
 
 DATA_DIR = Path(__file__).parent / "data"
 STORAGE_FILE = DATA_DIR / "items.json"
+SOURCES_FILE = DATA_DIR / "sources.json"
+
+
+def load_sources() -> tuple[dict[str, str], ...]:
+    """Wczytaj źródła z data/sources.json; jeśli brak/pliku błąd, użyj domyślnych."""
+    try:
+        if SOURCES_FILE.exists():
+            data = json.loads(SOURCES_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                sources = []
+                for entry in data:
+                    if not isinstance(entry, dict):
+                        continue
+                    name = str(entry.get("name") or "").strip()
+                    url = str(entry.get("url") or "").strip()
+                    host = str(entry.get("host") or "").strip()
+                    if not host and url:
+                        host = urlsplit(url).hostname or ""
+                    if name and url and host:
+                        sources.append({"name": name, "url": url, "host": host})
+                if sources:
+                    return tuple(sources)
+    except (OSError, json.JSONDecodeError):
+        pass
+    return DEFAULT_SOURCES
+
+
+SOURCES = load_sources()
 
 CATEGORY_KEYWORDS = {
     "Phishing": (
@@ -271,6 +295,11 @@ class _AllowedRedirects(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def fetch_source(source: dict[str, str]) -> list[dict[str, str]]:
     opener = build_opener(_AllowedRedirects(source["host"]))
     request = Request(
@@ -294,7 +323,8 @@ class FeedStore:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.refresh_lock = threading.Lock()
-        self.items: list[dict[str, str]] = _load_stored_items()
+        allowed = {s["name"] for s in SOURCES}
+        self.items: list[dict[str, str]] = [i for i in _load_stored_items() if i.get("source") in allowed]
         self.errors: list[dict[str, str]] = []
         self.updated_at: str | None = None
 
@@ -311,25 +341,28 @@ class FeedStore:
         with self.refresh_lock:
             fetched: list[dict[str, str]] = []
             errors: list[dict[str, str]] = []
+            allowed = {source["name"] for source in SOURCES}
             for source in SOURCES:
                 try:
                     fetched.extend(fetch_source(source))
                 except (ET.ParseError, OSError, TimeoutError, ValueError, URLError) as exc:
                     errors.append({"source": source["name"], "message": str(exc)})
 
-            # Scal nowe wpisy z zapisowanymi lokalnie (bez duplikatów po linku).
-            # Dzięki temu wycieki i inne ważne wpisy nie giną po kolejnym odświeżeniu.
+            # Scal nowe wpisy z zapisanymi lokalnie (bez duplikatów po linku).
+            # Trzymaj tylko wpisy z aktualnie skonfigurowanych źródeł.
             merged: dict[str, dict[str, str]] = {}
             for item in self.items:
-                merged[item["link"]] = item
+                if item.get("source") in allowed:
+                    merged[item["link"]] = item
             for item in fetched:
-                merged.setdefault(item["link"], item)
+                if item.get("source") in allowed:
+                    merged.setdefault(item["link"], item)
 
             ordered_items = sorted(
                 merged.values(),
                 key=lambda item: _date_order(item["published"]),
                 reverse=True,
-            )
+            )[:MAX_STORED_ITEMS]
             with self.lock:
                 self.items = ordered_items
                 self.errors = errors
@@ -463,20 +496,6 @@ class RequestHandler(BaseHTTPRequestHandler):
         print(f"[web] {self.address_string()} - {format % args}")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Uruchom lokalny Cyber Sygnał.")
-    parser.add_argument("--port", type=int, default=8777)
-    args = parser.parse_args()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), RequestHandler)
-    print(f"Cyber Sygnał działa lokalnie: http://127.0.0.1:{args.port}")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nZamykanie serwera.")
-    finally:
-        server.server_close()
-
-
 def _background_refresh() -> None:
     """Pobierz kanały RSS w tle tuż po starcie serwera."""
     try:
@@ -485,7 +504,7 @@ def _background_refresh() -> None:
         pass
 
 
-if __name__ == "__main__":
+def main() -> None:
     parser = argparse.ArgumentParser(description="Uruchom lokalny Cyber Sygnał.")
     parser.add_argument("--port", type=int, default=8777)
     args = parser.parse_args()
@@ -498,3 +517,7 @@ if __name__ == "__main__":
         print("\nZamykanie serwera.")
     finally:
         server.server_close()
+
+
+if __name__ == "__main__":
+    main()

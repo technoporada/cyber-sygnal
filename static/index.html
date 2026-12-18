@@ -18,7 +18,6 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button id="export-json" class="button button-quiet" type="button">Eksport JSON</button>
-          <button id="stop-speech" class="button button-quiet" type="button">Zatrzymaj czytanie</button>
           <button id="refresh" class="button button-primary" type="button">Odśwież RSS</button>
         </div>
       </header>
@@ -39,9 +38,9 @@
             <option>Inne</option>
           </select>
         </label>
-        <label class="search">
+        <label class="search" style="min-width:320px;flex:1">
           <span class="sr-only">Wycisz słowa kluczowe</span>
-          <input id="mute" type="search" placeholder="Wycisz słowa: szkolenie, webinar…">
+          <textarea id="mute" rows="2" placeholder="Wycisz słowa: szkolenie, webinar…" style="width:100%;resize:vertical"></textarea>
         </label>
         <label class="category-select">
           <span class="sr-only">Głos polski</span>
@@ -53,58 +52,17 @@
         </label>
       </section>
 
-      <nav class="tabs" aria-label="Widoki">
-        <button type="button" class="tab is-active" data-tab="feed">Wpisy</button>
-        <button type="button" class="tab" data-tab="translate">Tłumacz</button>
-      </nav>
-
       <section id="tab-feed" class="tab-panel is-active">
         <section class="status-row" aria-live="polite">
           <p id="status">Ładuję wpisy…</p>
           <p id="count"></p>
         </section>
+        <details class="sources-box">
+          <summary>Źródła RSS</summary>
+          <p id="sources-list" class="summary"></p>
+        </details>
         <section id="errors" class="errors" aria-live="polite"></section>
         <section id="items" class="items" aria-label="Wpisy z kanałów RSS"></section>
-      </section>
-
-      <section id="tab-translate" class="tab-panel" hidden>
-        <div class="translate-box">
-          <div class="controls" style="margin-bottom:12px">
-            <label class="category-select">
-              <span class="sr-only">Z języka</span>
-              <select id="tr-from">
-                <option value="auto">Wykryj język</option>
-                <option value="en">Angielski</option>
-                <option value="pl">Polski</option>
-                <option value="de">Niemiecki</option>
-                <option value="fr">Francuski</option>
-                <option value="es">Hiszpański</option>
-                <option value="uk">Ukraiński</option>
-              </select>
-            </label>
-            <label class="category-select">
-              <span class="sr-only">Na język</span>
-              <select id="tr-to">
-                <option value="pl">Polski</option>
-                <option value="en">Angielski</option>
-                <option value="de">Niemiecki</option>
-                <option value="fr">Francuski</option>
-                <option value="es">Hiszpański</option>
-                <option value="uk">Ukraiński</option>
-              </select>
-            </label>
-            <button id="tr-run" class="button button-primary" type="button">Przetłumacz</button>
-          </div>
-          <label class="search" style="display:block;margin-bottom:12px">
-            <span class="sr-only">Tekst do tłumaczenia</span>
-            <textarea id="tr-input" rows="6" placeholder="Wklej tekst do tłumaczenia…"></textarea>
-          </label>
-          <div class="translate-out" aria-live="polite">
-            <p class="eyebrow">WYNIK</p>
-            <p id="tr-output" class="summary">Tutaj pojawi się tłumaczenie.</p>
-            <p id="tr-status" class="date"></p>
-          </div>
-        </div>
       </section>
 
       <footer>

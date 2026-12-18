@@ -4,7 +4,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app import _date_order, _load_stored_items, _save_stored_items, classify, parse_feed
+from app import (
+    NoRedirect,
+    _date_order,
+    _load_stored_items,
+    _save_stored_items,
+    classify,
+    parse_feed,
+    translate_text,
+)
 
 
 class FeedParsingTests(unittest.TestCase):
@@ -197,6 +205,60 @@ class FeedParsingTests(unittest.TestCase):
                 self.assertEqual(_load_stored_items(), [])
             finally:
                 app.STORAGE_FILE = orig_storage_file
+
+
+class TranslateTests(unittest.TestCase):
+    def test_no_redirect_blocks_redirects(self):
+        self.assertIsNone(NoRedirect().redirect_request(None, None, None, None, None, "https://example.com"))
+
+    def test_translate_text_parses_response(self):
+        import app
+
+        class FakeResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self, n=-1):
+                return json.dumps({"responseData": {"translatedText": "cześć"}}).encode()
+
+        class FakeOpener:
+            def open(self, req, timeout=None):
+                return FakeResp()
+
+        real_build = app.build_opener
+        app.build_opener = lambda *a, **k: FakeOpener()
+        try:
+            self.assertEqual(app.translate_text("hello", "en", "pl"), "cześć")
+        finally:
+            app.build_opener = real_build
+
+    def test_translate_text_raises_on_missing_translation(self):
+        import app
+
+        class FakeResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self, n=-1):
+                return json.dumps({"responseData": {}}).encode()
+
+        class FakeOpener:
+            def open(self, req, timeout=None):
+                return FakeResp()
+
+        real_build = app.build_opener
+        app.build_opener = lambda *a, **k: FakeOpener()
+        try:
+            with self.assertRaises(RuntimeError):
+                app.translate_text("hello", "en", "pl")
+        finally:
+            app.build_opener = real_build
 
 
 if __name__ == "__main__":
