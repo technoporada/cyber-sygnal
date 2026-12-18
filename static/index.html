@@ -46,19 +46,30 @@
             <option value="all">Wszystko</option>
           </select>
         </label>
-        <label class="search" style="min-width:320px;flex:1">
-          <span class="sr-only">Wycisz słowa kluczowe</span>
-          <textarea id="mute" rows="2" placeholder="Wycisz słowa: szkolenie, webinar…" style="width:100%;resize:vertical"></textarea>
-        </label>
-        <label class="category-select">
-          <span class="sr-only">Głos polski</span>
-          <select id="voice-pl"><option value="">Głos PL: auto (wg języka wpisu)</option></select>
-        </label>
-        <label class="category-select">
-          <span class="sr-only">Głos angielski</span>
-          <select id="voice-en"><option value="">Głos EN: auto (wg języka wpisu)</option></select>
+        <label class="check">
+          <input id="hide-read" type="checkbox">
+          <span>Ukryj przeczytane</span>
         </label>
       </section>
+
+      <section class="mute-box" aria-label="Wyciszanie słów">
+        <label for="mute" class="mute-label">Wycisz słowa (oddziel przecinkami)</label>
+        <textarea id="mute" rows="3" placeholder="np. szkolenie, webinar, kurs…" style="width:100%;resize:vertical"></textarea>
+      </section>
+
+      <details class="sources-box">
+        <summary>Ustawienia głosu</summary>
+        <div class="controls" style="margin-top:10px">
+          <label class="category-select">
+            <span class="sr-only">Głos polski</span>
+            <select id="voice-pl"><option value="">Głos PL: auto</option></select>
+          </label>
+          <label class="category-select">
+            <span class="sr-only">Głos angielski</span>
+            <select id="voice-en"><option value="">Głos EN: auto</option></select>
+          </label>
+        </div>
+      </details>
 
       <section id="tab-feed" class="tab-panel is-active">
         <section class="status-row" aria-live="polite">

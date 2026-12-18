@@ -6,6 +6,7 @@ const elements = {
   query: document.querySelector("#query"),
   category: document.querySelector("#category"),
   viewMode: document.querySelector("#view-mode"),
+  hideRead: document.querySelector("#hide-read"),
   mute: document.querySelector("#mute"),
   voicePl: document.querySelector("#voice-pl"),
   voiceEn: document.querySelector("#voice-en"),
@@ -21,6 +22,36 @@ let updatedAt = null;
 let currentSpeechBtn = null;
 const VOICE_KEY_PL = "cyber-sygnal-voice-pl";
 const VOICE_KEY_EN = "cyber-sygnal-voice-en";
+const READ_KEY = "cyber-sygnal-read";
+
+function loadReadSet() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(READ_KEY) || "[]");
+    return new Set(Array.isArray(raw) ? raw : []);
+  } catch {
+    return new Set();
+  }
+}
+
+let readSet = loadReadSet();
+
+function saveReadSet() {
+  localStorage.setItem(READ_KEY, JSON.stringify([...readSet].slice(-5000)));
+}
+
+function itemId(item) {
+  return item.link || item.id || item.title;
+}
+
+function isRead(item) {
+  return readSet.has(itemId(item));
+}
+
+function toggleRead(item) {
+  const id = itemId(item);
+  if (readSet.has(id)) readSet.delete(id); else readSet.add(id);
+  saveReadSet();
+}
 
 function makeElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -147,6 +178,7 @@ function renderItems() {
   const query = elements.query.value.trim().toLocaleLowerCase("pl");
   const category = elements.category.value;
   const viewMode = elements.viewMode?.value || "current";
+  const hideRead = !!elements.hideRead?.checked;
   const muted = muteKeywords();
   const filtered = allItems.filter((item) => {
     const text = `${item.title} ${item.summary} ${item.source}`
@@ -155,6 +187,7 @@ function renderItems() {
     if (category && item.category !== category) return false;
     if (viewMode === "current" && !isRecent(item, 14)) return false;
     if (viewMode === "archive" && isRecent(item, 14)) return false;
+    if (hideRead && isRead(item)) return false;
     if (muted.some((k) => text.includes(k))) return false;
     return true;
   });
@@ -171,7 +204,7 @@ function renderItems() {
   }
 
   for (const item of filtered) {
-    const card = makeElement("article", "card");
+    const card = makeElement("article", "card" + (isRead(item) ? " is-read" : ""));
     const meta = makeElement("div", "card-meta");
     meta.append(
       makeElement("span", "source", item.source),
@@ -200,6 +233,8 @@ function renderItems() {
     readButton.type = "button";
     const trButton = makeElement("button", "button button-quiet", "Przetłumacz");
     trButton.type = "button";
+    const markButton = makeElement("button", "button button-quiet", isRead(item) ? "Przeczytane ✓" : "Oznacz przeczytane");
+    markButton.type = "button";
     const trBox = makeElement("div", "item-translation");
     trBox.hidden = true;
     readButton.addEventListener("click", () => {
@@ -234,7 +269,11 @@ function renderItems() {
         trButton.disabled = false;
       }
     });
-    actions.append(readButton, trButton);
+    markButton.addEventListener("click", () => {
+      toggleRead(item);
+      renderItems();
+    });
+    actions.append(readButton, trButton, markButton);
     card.append(actions, trBox);
     elements.items.append(card);
   }
@@ -310,6 +349,7 @@ if (elements.exportJson) elements.exportJson.addEventListener("click", () => { w
 elements.query.addEventListener("input", renderItems);
 elements.category.addEventListener("change", renderItems);
 if (elements.viewMode) elements.viewMode.addEventListener("change", renderItems);
+if (elements.hideRead) elements.hideRead.addEventListener("change", renderItems);
 refresh().catch((error) => {
   elements.status.textContent = error.message || "Nie udało się załadować strony.";
 });
