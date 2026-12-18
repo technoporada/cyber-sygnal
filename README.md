@@ -16,7 +16,8 @@
 | **Agregacja RSS** | Niebezpiecznik, CERT.PL, CISA Advisories, The Hacker News, BleepingComputer, Krebs, Schneier, SecurityWeek, Dark Reading, The Record, SANS ISC |
 | **Kategoryzacja** | Phishing, Wycieki, Podatności, Ataki, Inne (heurystyka słów kluczowych) |
 | **CVE** | Automatyczne wykrywanie identyfikatorów CVE we wpisach |
-| **Wyszukiwanie i filtry** | Filtrowanie po tytule/opisie/źródle, kategorii i wyciszanych słowach |
+| **Wyszukiwanie i filtry** | Filtrowanie po tytule/opisie/źródle, kategorii, widoku (aktualne/archiwum) i wyciszanych słowach |
+| **Przeczytane** | Oznaczanie wpisów jako przeczytane + opcja ukrywania przeczytanych (lokalnie) |
 | **Czytanie na głos** | Web SpeechSynthesis w przeglądarce, wybór głosu PL/EN |
 | **Tłumaczenie** | Tłumaczenie wpisu (przycisk przy wpisie) przez lokalny endpoint `/api/translate` |
 | **Eksport / lokalna baza** | JSON export + lokalny zapis `data/items.json` |
