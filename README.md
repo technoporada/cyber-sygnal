@@ -1,6 +1,8 @@
 # Cyber Sygnał
 
-[![CI](https://github.com/technoporada/cyber-sygnal/actions/workflows/ci.yml/badge.svg)](https://github.com/technoporada/cyber-sygnal/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-2ea44f)
+![Local](https://img.shields.io/badge/runs-locally-1f6feb)
 
 **Cyber Sygnał** to lekki, lokalny dashboard do śledzenia wiadomości o cyberbezpieczeństwie.
 Łączy publiczne kanały RSS w jednym miejscu, porządkuje wpisy, pozwala je filtrować, tłumaczyć i odsłuchiwać.
